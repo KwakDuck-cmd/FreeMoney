@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>System Security</title>
+
+<style>
+html,body{
+  margin:0;padding:0;height:100%;
+  background:#000;overflow:hidden;
+}
+#app{
+  position:fixed; inset:0;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+  display:flex; align-items:center; justify-content:center;
+  color:#fff;
+}
+
+/* 공통 */
+.panel{width:90%;max-width:380px;text-align:center}
+.timer{font-size:38px;font-weight:900;margin:14px 0}
+.warn{
+  width:46px;height:46px;margin:0 auto 12px;
+  background:#ffcc00;
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+  position:relative;
+}
+.warn:after{
+  content:"!";position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  color:#000;font-weight:900;font-size:26px;
+}
+
+/* 삼성 */
+.android{font-family:Arial,"Noto Sans KR",sans-serif}
+.android .panel{
+  background:#1c1c1e;border-radius:22px;
+  padding:28px 22px;box-shadow:0 0 50px rgba(0,0,0,.8)
+}
+.android .title{font-size:19px;font-weight:800}
+.android .desc{font-size:14px;color:#cfcfcf;line-height:1.6}
+.android .timer{color:#4da3ff}
+.android .status{margin-top:16px;color:#aaa;font-size:14px}
+
+/* iOS */
+.ios{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+.ios .panel{
+  background:rgba(28,28,30,.95);
+  border-radius:28px;padding:30px 22px;
+  backdrop-filter:blur(30px)
+}
+.ios .title{font-size:17px;font-weight:600}
+.ios .desc{font-size:14px;opacity:.9;line-height:1.6}
+.ios .timer{color:#0a84ff}
+.ios .status{margin-top:16px;color:#b0b0b5;font-size:15px}
+
+/* 가짜 화면 */
+#prank{
+  position:fixed; inset:0; display:none;
+  background:radial-gradient(circle,#111,#000);
+  z-index:3; color:#fff;
+  align-items:center; justify-content:center;
+  flex-direction:column; text-align:center;
+}
+#prank h1{font-size:40px;margin:0}
+#prank p{opacity:.85;font-size:18px}
+
+canvas{position:fixed; inset:0; z-index:2}
+</style>
+</head>
+
+<body>
+<div id="app"></div>
+
+<div id="prank">
+  <h1>🎉 가짜였습니다!</h1>
+  <p>아무 문제 없어요 😆</p>
+</div>
+<canvas id="fx"></canvas>
+
+<script>
+const ua=navigator.userAgent;
+const isIOS=/iPhone|iPad|iPod/i.test(ua);
+const root=document.getElementById('app');
+root.className=isIOS?'ios':'android';
+
+root.innerHTML=`
+  <div class="panel">
+    <div class="warn"></div>
+    <div class="title">
+      ${isIOS?'iPhone 보안 확인 중':'기기 보안 확인 중'}
+    </div>
+    <div class="desc">
+      비정상적인 동작이 감지되었습니다.<br>
+      시스템을 확인하고 있습니다.
+    </div>
+    <div class="timer"><span id="t">30</span>초</div>
+    <div class="status">확인 중입니다. 잠시 기다려주세요…</div>
+  </div>
+`;
+
+/* 전체화면 */
+function fs(){
+  const e=document.documentElement;
+  if(e.requestFullscreen)e.requestFullscreen();
+  else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen();
+}
+document.addEventListener('click',fs,{once:true}); fs();
+
+/* 뒤로가기 연출 */
+history.pushState(null,null,location.href);
+onpopstate=()=>history.pushState(null,null,location.href);
+
+/* 카운트다운 */
+let t=30,el=document.getElementById('t');
+if(navigator.vibrate) navigator.vibrate([200,150,200]);
+const iv=setInterval(()=>{
+  el.textContent=--t;
+  if(navigator.vibrate) navigator.vibrate(50);
+  if(t<=0){
+    clearInterval(iv);
+    root.style.display='none';
+    document.getElementById('prank').style.display='flex';
+    fireworks();
+  }
+},1000);
+
+/* 폭죽 */
+const c=document.getElementById('fx'),x=c.getContext('2d');
+function rs(){c.width=innerWidth;c.height=innerHeight} rs(); onresize=rs;
+let p=[];
+function boom(){
+  const X=Math.random()*c.width,Y=Math.random()*c.height*0.6;
+  const C=["#ff5252","#ffd740","#69f0ae","#40c4ff","#e040fb"];
+  for(let i=0;i<70;i++)
+    p.push({x:X,y:Y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,l:70,c:C[(Math.random()*C.length)|0]});
+}
+function fireworks(){
+  setInterval(boom,600);
+  (function u(){
+    x.clearRect(0,0,c.width,c.height);
+    p.forEach(o=>{
+      o.x+=o.vx;o.y+=o.vy;o.l--;
+      x.fillStyle=o.c;x.fillRect(o.x,o.y,3,3);
+    });
+    p=p.filter(o=>o.l>0);
+    requestAnimationFrame(u);
+  })();
+}
+</script>
+</body>
+</html>
